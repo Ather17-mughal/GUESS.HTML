@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎭 Imposter Guesser</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.14/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen p-6">
+  <h1 class="text-3xl font-bold mb-4">🎭 Imposter Guesser</h1>
+  <p id="room-id" class="text-gray-400 mb-4"></p>
+
+  <div id="join-section" class="flex flex-col gap-2 mb-4">
+    <input id="name-input" type="text" placeholder="Enter your name" class="p-2 rounded text-black">
+    <button id="join-btn" class="bg-green-600 px-4 py-2 rounded">Join Game</button>
+  </div>
+
+  <div id="players-section" class="hidden text-center">
+    <h2 class="text-xl mb-2">Players:</h2>
+    <ul id="players-list" class="mb-4"></ul>
+    <button id="start-btn" class="bg-blue-600 px-4 py-2 rounded hidden">Start Game</button>
+    <button id="reveal-btn" class="bg-purple-600 px-4 py-2 rounded mt-2">Reveal My Role</button>
+  </div>
+
+  <div id="result-section" class="hidden text-center mt-8">
+    <h2 id="result-text" class="text-2xl font-bold"></h2>
+    <button id="reset-btn" class="bg-gray-700 px-4 py-2 rounded mt-6 hidden">Reset Game</button>
+  </div>
+
+  <script>
+    const WORDS = [
+      "Pizza", "Dog", "School", "Moon", "Beach",
+      "Phone", "Book", "Ice Cream", "Football", "Computer"
+    ];
+
+    const nameInput = document.getElementById('name-input');
+    const joinBtn = document.getElementById('join-btn');
+    const playersSection = document.getElementById('players-section');
+    const playersList = document.getElementById('players-list');
+    const startBtn = document.getElementById('start-btn');
+    const revealBtn = document.getElementById('reveal-btn');
+    const resultSection = document.getElementById('result-section');
+    const resultText = document.getElementById('result-text');
+    const resetBtn = document.getElementById('reset-btn');
+    const roomDisplay = document.getElementById('room-id');
+
+    const params = new URLSearchParams(window.location.search);
+    let room = params.get("room");
+    let isHost = false;
+    let playerName = "";
+
+    if (!room) {
+      room = Math.random().toString(36).substring(2, 8);
+      window.location.search = `room=${room}`;
+      isHost = true;
+    }
+
+    roomDisplay.innerHTML = `Room ID: <b>${room}</b>`;
+
+    joinBtn.addEventListener("click", () => {
+      playerName = nameInput.value.trim();
+      if (!playerName) return alert("Enter your name!");
+      const players = JSON.parse(localStorage.getItem(room) || "[]");
+      if (players.find(p => p.name === playerName)) {
+        alert("That name is already taken!");
+        return;
+      }
+      players.push({ name: playerName });
+      localStorage.setItem(room, JSON.stringify(players));
+      updatePlayers();
+      document.getElementById("join-section").classList.add("hidden");
+      playersSection.classList.remove("hidden");
+    });
+
+    function updatePlayers() {
+      const players = JSON.parse(localStorage.getItem(room) || "[]");
+      playersList.innerHTML = "";
+      players.forEach(p => {
+        const li = document.createElement("li");
+        li.textContent = p.name;
+        playersList.appendChild(li);
+      });
+      if (isHost) startBtn.classList.remove("hidden");
+    }
+
+    setInterval(updatePlayers, 1000);
+
+    startBtn.addEventListener("click", () => {
+      const players = JSON.parse(localStorage.getItem(room) || "[]");
+      if (players.length < 3) return alert("Need at least 3 players!");
+      const word = WORDS[Math.floor(Math.random() * WORDS.length)];
+      const imp = players[Math.floor(Math.random() * players.length)].name;
+      localStorage.setItem(`${room}_word`, word);
+      localStorage.setItem(`${room}_imp`, imp);
+      localStorage.setItem(`${room}_started`, "true");
+      alert("Game started!");
+    });
+
+    revealBtn.addEventListener("click", () => {
+      const started = localStorage.getItem(`${room}_started`);
+      if (!started) return alert("Game not started yet!");
+      const word = localStorage.getItem(`${room}_word`);
+      const imp = localStorage.getItem(`${room}_imp`);
+      playersSection.classList.add("hidden");
+      resultSection.classList.remove("hidden");
+      if (playerName === imp) {
+        resultText.textContent = "You are the Imposter! 🕵️‍♂️";
+        resultText.classList.add("text-red-400");
+      } else {
+        resultText.textContent = `Word: ${word}`;
+        resultText.classList.add("text-green-400");
+      }
+      if (isHost) resetBtn.classList.remove("hidden");
+    });
+
+    resetBtn.addEventListener("click", () => {
+      localStorage.removeItem(`${room}_word`);
+      localStorage.removeItem(`${room}_imp`);
+      localStorage.removeItem(`${room}_started`);
+      alert("Game reset! Host can start again.");
+      location.reload();
+    });
+  </script>
+</body>
+</html>
